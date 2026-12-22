@@ -28,6 +28,10 @@
         "TempStrafe": {
             "name": "Temp Strafe",
             "desc": "Fire for <c=keyword>{0}</c> damage immediately after each move you make. <c=downside>Lose this status at the end of your turn.</c>"
+        },
+        "RikaFeint": {
+            "name": "Tactics",
+            "desc": "When you move, lose one <c=status>tactics</c> and gain one <c=status>temp shield</c>. <c=downside>Decrease by 1 at end of turn.</c>"
         }
     },
     "action": {
@@ -198,6 +202,15 @@
         },
         "Swoop": {
             "name": "Swoop"
+        },
+        "RikasDiscardCard": {
+            "name": "Discard"
+        },
+        "Jolt": {
+            "name": "Jolt"
+        },
+        "Feint": {
+            "name": "Defensive Tactics"
         }
     },
     "artifact": {
@@ -219,18 +232,48 @@
             "desc": "At the start of each turn, gain 1 random positive or neutral <c=status>status</c> condition."
         },
         "MoralBoost": {
-            "name": "MAGIC RAINBOW CARDSLEEVES",
-            "desc": "Gain 1 <c=status>BOOST</c> at the start of each of your turns."
+            "name": "RAINBOW CARDSLEEVES",
+            "desc": "Each time your discard pile is shuffled back into your draw pile, draw 2 cards.\n<c=downside>Caps at 3 activations per turn.</c>"
         },
         "BoostedDeck": {
             "name" : "BOOSTED DECK",
-            "desc" : "Gain 1 <c=status>BOOST</c> whenever you shuffle your deck."
+            "desc" : "Gain 1 <c=status>BOOST</c> at the start of each of your turns."
+        },
+        "Nair": {
+            "name" : "STRAFFING STAR",
+            "desc" : "Every 5 times your ship moves, attack for two damage."
         }
     },
     "cardTrait": {
         "RikasTrait": {
             "name": "Rapid",
             "desc": "Upon drawing this card, <c=downside>you will lose energy equal to the base cost of this card</c> and all actions of this card will happen at once. <c=downside>No actions are taken when this card is played.</c>"
+        }
+    },
+    "settings": {
+        "NoCardSleeves": {
+            "name": "No Card Sleeves",
+            "desc": "Removes the rainbow card sleeves when you pick up the Rainbow Cardsleeves Artifact."
+        },
+        "artMode": {
+            "name": "''Art Mode''",
+            "desc": "Defualt: The standard artwork for Rika. \nNo Trait: Still the Default Artwork, but all card now have text instead of actions. \nAlpha Text: Almost the orginal way Rika was meant to be played. No Fancy Actions. No Fancy Icons, just words on a card. \n Alpha Artwork: Enjoy having the cards JUST be the artwork. \nAll Actions: Instead of having the reminder text for Rika be a card trait icon, it is now an action icon. \nB-Side: Yeah, this is harder to implament than I orgianlly throught, but the idea was to allow players to play an alternate build of Rika. \n<c=downside>Note, a restart is needed for some effects to take place.</c>",
+            "EnumCase": {
+                "Default": "Defualt",
+                "NoIconsNoTrait": "No Trait",
+                "AlphaText": "Alpha Text",
+                "AlphaArt": "Just Alpha Art",
+                "AllActions": "All Actions",
+                "BSide": "B Side"
+            }
+        },
+        "playTester": {
+            "name": "Console.WriteLine Active",
+            "desc": "In the code, there are A LOT of things that will write what happened into the console so playtesters could tell what is going on, as a lot of cards automatically doing things quickly could cause confusion. I leave you the option to turn this on, in case you want a record of what is going on in your games. <c=downside>Warning, this will not save between play sessions.</c>"
+        },
+        "logALotOfThings": {
+            "name": "Log A LOT of things",
+            "desc": "In the code, there are A LOT of things that will write what happened into the a log file so playtesters could tell what is going on (but with more detail compared to Console.WriteLine Active), as a lot of cards automatically doing things quickly could cause confusion. I leave you the option to turn this on, in case you want a record of what is going on in your games. <c=downside>Warning, this will not save between play sessions ... I think.</c>"
         }
     }
 }
