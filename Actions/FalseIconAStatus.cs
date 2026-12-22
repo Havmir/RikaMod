@@ -20,6 +20,7 @@ public class FalseIconAStatus : CardAction
     public static Spr RikaFluxIcon;
     public static Spr RikaFlightDrawIcon;
     public static Spr RikaKiteingicon;
+    public static Spr RikaFeintIcon;
     
     public override void Begin(G g, State s, Combat c)
     {
@@ -28,7 +29,7 @@ public class FalseIconAStatus : CardAction
     
     public override Icon? GetIcon(State s)
     {
-        if (_isplaytester && _status== "null")
+        if (_isplaytester && _status == "null")
         {
             Console.WriteLine($"[RikaMod] Please let Havmir know someone forgot to add a status to a move. Leftover data: _status: {_status} | _statusAmount: {_statusAmount}");
         }
@@ -194,6 +195,15 @@ public class FalseIconAStatus : CardAction
                 color = Colors.textMain
             };
         }
+        if (_status == "feintStatusName")
+        {
+            return new Icon
+            {
+                path = RikaFeintIcon,
+                number = _statusAmount,
+                color = Colors.textMain
+            };
+        }
         return default;
     }
     
@@ -263,6 +273,20 @@ public class FalseIconAStatus : CardAction
                     Description = string.Format(ModEntry.Instance.Localizations.Localize(["status", "TempStrafe", "desc"]), objArray)
                 }
             ]; 
+        }
+        if (_status == "feintStatusName")
+        { 
+            var side = "ToolTipAStatusFeint";
+            return
+            [
+                new GlossaryTooltip($"ToolTipAStatusFeint::{side}")
+                {
+                    Icon = RikaFeintIcon,
+                    Title = ModEntry.Instance.Localizations.Localize(["status", "RikaFeint", "name"]),
+                    TitleColor = Colors.status,
+                    Description = string.Format(ModEntry.Instance.Localizations.Localize(["status", "RikaFeint", "desc"]))
+                }
+            ];
         }
         // Otherwise:
         {

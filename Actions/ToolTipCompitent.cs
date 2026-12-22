@@ -18,6 +18,7 @@ public class ToolTipCompitent : CardAction
     public static Spr RikaEnergyIcon;
     public static Spr RikaFlightDrawIcon;
     public static Spr RikaFluxIcon;
+    public static Spr RikaFeintIcon;
     
     private string _kiteingStatusName = ArtManager.KiteingDisplayName;
     
@@ -154,6 +155,20 @@ public class ToolTipCompitent : CardAction
                         Title = ModEntry.Instance.Localizations.Localize(["status", "RikaFlux", "name"]),
                         TitleColor = Colors.status,
                         Description = string.Format(ModEntry.Instance.Localizations.Localize(["status", "RikaFlux", "desc"]), objArray)
+                    }
+                ];
+            }
+            if (_stringString == "feintStatusName")
+            { 
+                var side = "ToolTipAStatusFeint";
+                return
+                [
+                    new GlossaryTooltip($"ToolTipAStatusFeint::{side}")
+                    {
+                        Icon = RikaFlightDrawIcon,
+                        Title = ModEntry.Instance.Localizations.Localize(["status", "RikaFeint", "name"]),
+                        TitleColor = Colors.status,
+                        Description = string.Format(ModEntry.Instance.Localizations.Localize(["status", "RikaFeint", "desc"]))
                     }
                 ];
             }

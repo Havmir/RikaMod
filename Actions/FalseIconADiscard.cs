@@ -1,12 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using Nickel;
+using RikaMod.Features;
 
 namespace RikaMod.Actions;
 
-
-public class FalseIconADiscard : CardAction
+[HarmonyPatch]
+// Thanks to DragonOfTruth01 for helping me with the DiscardHandIcon issue ~ Havmir 26/05/2026
+public class FalseIconADiscard : DynamicWidthCardAction
 {
+    public static Spr DiscardHandIcon;
+    
     public int _discardNumber;
     public bool _discardHand = false;
     
@@ -17,12 +22,15 @@ public class FalseIconADiscard : CardAction
     
     public override Icon? GetIcon(State s)
     {
+        
         if (_discardHand)
         {
+
             return new Icon
             {
-                path = StableSpr.icons_discardHand
+                path = DiscardHandIcon
             };
+
         }
         else if (_discardNumber >= 0 && _discardHand == false)
         {

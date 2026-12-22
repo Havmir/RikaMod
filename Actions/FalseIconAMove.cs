@@ -12,6 +12,8 @@ public class FalseIconAMove : CardAction
 
     public int _moveNumber;
     public bool _isRandom = false;
+    public bool _isflipped;
+    public int _stablemoveNumber;
     
     private static bool _isplaytester = ArtManager.IsPlayTester;
     private static bool _logALotOfThings = ArtManager.LogALotOfThings;
@@ -23,7 +25,15 @@ public class FalseIconAMove : CardAction
     
     public override Icon? GetIcon(State s)
     {
-        if (_moveNumber < 0 && _isRandom == false)
+        if (_isflipped)
+        {
+            _stablemoveNumber = -1 * _moveNumber;
+        }
+        else
+        {
+            _stablemoveNumber = _moveNumber;
+        }
+        if (_stablemoveNumber < 0 && _isRandom == false)
         {
             return new Icon
             {
@@ -42,7 +52,7 @@ public class FalseIconAMove : CardAction
                 color = Colors.textMain
             };
         }
-        if (_moveNumber > 0 && _isRandom == false)
+        if (_stablemoveNumber > 0 && _isRandom == false)
         {
             return new Icon
             {
@@ -65,7 +75,15 @@ public class FalseIconAMove : CardAction
     
     public override List<Tooltip> GetTooltips(State s)
     {
-        if (_moveNumber < 0 && _isRandom == false)
+        if (_isflipped)
+        {
+            _stablemoveNumber = -1 * _moveNumber;
+        }
+        else
+        {
+            _stablemoveNumber = _moveNumber;
+        }
+        if (_stablemoveNumber < 0 && _isRandom == false)
         {
             var side = "FalseIconAMove";
             return
@@ -89,11 +107,11 @@ public class FalseIconAMove : CardAction
                     Icon = StableSpr.icons_wall,
                     Title = ModEntry.Instance.Localizations.Localize(["action", "FalseIconAMove", "titleZero"]),
                     TitleColor = Colors.action,
-                    Description = ModEntry.Instance.Localizations.Localize(["action", "FalseIconAMove", "descZero"], $"{Math.Abs(_moveNumber)}")
+                    Description = string.Format(ModEntry.Instance.Localizations.Localize(["action", "FalseIconAMove", "descZero"]), $"{Math.Abs(_moveNumber) + s.ship.Get(Status.hermes)}")
                 }
             ];
         }
-        if (_moveNumber > 0 && _isRandom == false)
+        if (_stablemoveNumber > 0 && _isRandom == false)
         {
             var side = "FalseIconAMove";
             return
@@ -103,7 +121,7 @@ public class FalseIconAMove : CardAction
                     Icon = StableSpr.icons_moveRight,
                     Title = ModEntry.Instance.Localizations.Localize(["action", "FalseIconAMove", "titleRight"]),
                     TitleColor = Colors.action,
-                    Description = ModEntry.Instance.Localizations.Localize(["action", "FalseIconAMove", "descRight"], $"{Math.Abs(_moveNumber) + s.ship.Get(Status.hermes)}")
+                    Description = string.Format(ModEntry.Instance.Localizations.Localize(["action", "FalseIconAMove", "descRight"]), $"{Math.Abs(_moveNumber) + s.ship.Get(Status.hermes)}")
                 }
             ];
         }
