@@ -1,3 +1,73 @@
+Update Changelog:
+
+0.5.0-Beta Changelog:
+
+Recoil is now a common
+
+Discard is now an uncommon
+
+Shield Current is now an uncommon
+
+Adjust Gameplan now costs 1 for all upgrades
+
+Dive is now uncommon and is changed to:
+None upgrade:
+1 cost
+Left Move 1
+Attack 1
+Left Move 1
+Attack 1
+A Upgrade:
+0 cost
+Left Move 1
+Attack 1
+Left Move 1
+Attack 1
+B Upgrade:
+Left Move 1
+Attack 1
+Left Move 2
+Attack 1
+Left Move 1
+
+Added Jolt as a common
+
+Changed Tailwind B to be draw 4 cards next turn
+
+Fixed FalseIconAMove: There was a bug when the game would crash is _moveAmount was fed a non-negative number.
+
+RikaFlightDrawAndKiteingManager now has RikaFeint, which is a status that gives you temp shield when you move. TooltipCompitent and FalseIconAStatus were updated accordingly. Due to Peri being a naming hog, I had to change the name to Tatitcs.
+
+Defensive Tatics, the card, got added.
+
+Removed Evade Booster
+
+Removed Swoop
+
+Removed Boosted Deck
+
+Unknown Changelog:
+
+NeoDive now has its logging corrected
+
+0.4.1-Beta Changelog:
+
+Adjust Gameplan B now displays the Shield Flow Tooltip
+
+Replace Hand B now draws 3 cards instead of 2
+
+NeoHaste had it's A energy cost typo fixed
+
+NeoShieldCurrent had it's A energy cost typo fixed
+
+Removed Boosted Deck
+
+Reworked Rainbow Sleeves to draw more cards when you reshuffle
+
+Card Rotate is now a boss artifact and discards 2 and draws 2
+
+WE HAVE SETTINGS WWHHOOOOOOOOOO
+
 0.4.0-Beta Changelog:
 
 Shield Current A is now honest with the amount of shield flow it gives
@@ -19,8 +89,6 @@ Card Rotate has a small delay now (1 second)
 Card Investment was cut laregly due to compition with tailwind
 
 Swoop, the card, was added as a replacement for Card Investment and should provide myself with data on how players & Rika interact with single use on cards
-
-
 
 0.3.5-Beta Changelog:
 

@@ -14,6 +14,8 @@ using RikaMod.External;
 using RikaMod.Features;
 using TheJazMaster.MoreDifficulties;
 
+// 193
+
 namespace RikaMod;
 
 internal class ModEntry : SimpleMod
@@ -32,7 +34,11 @@ internal class ModEntry : SimpleMod
 
     internal ICardTraitEntry RikasTrait { get; }
     
-    private int _artmode = ArtManager.ArtNumber;
+    internal ISpriteEntry DiscardHandIcon { get; }
+    
+    internal Settings _settings; //193
+    private ProfileSettings._artEnum _artmode => Instance._settings.ProfileBased.Current._artEnumSetting;
+    private IWritableFileInfo SettingsFile => Helper.Storage.GetMainStorageFile("json"); // 193 ~ Looking through Shockah's code for Content Exporter, this line is missing, because Helper.Storage.GetMainStorageFile("json") was just used compard to Urufudoggo's code for Illeana, which uses this line to simplfiy the code a bit more.
     
     private static List<Type> _rikaCommonCardTypes = [
         // typeof(SpareShot),
@@ -50,7 +56,6 @@ internal class ModEntry : SimpleMod
         // typeof(EmergencyShield),
         // typeof(QuickEnergy),
         // typeof(PowerBoostExpirement1),
-        typeof(NeoDive),
         // typeof(NeoCardInvestment),
         typeof(NeoPowerBoost),
         typeof(NeoQuickBlock),
@@ -58,9 +63,11 @@ internal class ModEntry : SimpleMod
         typeof(NeoQuickEnergy),
         typeof(NeoShieldCurrent),
         typeof(NeoSpareShot),
-        typeof(NeoTailwind),
         // typeof(NeoSinghShot) ~~ I feel like this needs to be better made, so I swaped it out with NeoSwoop instead for the V0.4.0 update Havmir ~ 21/01/2026
-        typeof(NeoSwoop)
+        // typeof(NeoSwoop),
+        typeof(NeoRecoilShot),
+        typeof(NeoJolt),
+        typeof(NeoFeint)
     ];
     private static List<Type> _rikaUncommonCardTypes = [
         // typeof(BarrelRoll),
@@ -79,10 +86,11 @@ internal class ModEntry : SimpleMod
         typeof(NeoBarrelRoll),
         typeof(NeoFlightDraw),
         typeof(NeoHaste),
-        typeof(NeoRecast),
-        typeof(NeoRecoilShot),
         typeof(NeoRushDown),
         typeof(NeoKiteing),
+        typeof(NeoTailwind),
+        typeof(NeoDiscard),
+        typeof(NeoDive)
     ];
     private static List<Type> _rikaRareCardTypes = [
         // typeof(PowerGain),
@@ -101,7 +109,7 @@ internal class ModEntry : SimpleMod
         // typeof(NeoAggressiveGamble), ~ I really liked how recycle and retain interacted with each other, but I couldn't think of a good card that suited this effect short of maybe making a custom token(s) to make the card good. ~ Havmir 18/01/2026
         typeof(NeoPowerGain),
         typeof(NeoReplaceHand),
-        typeof(NeoEvadeBooster),
+        //typeof(NeoEvadeBooster),
         typeof(NeoWhaWhy)
     ];
     private static List<Type> _rikaSpecialCardTypes = [
@@ -115,13 +123,14 @@ internal class ModEntry : SimpleMod
 
     private static List<Type> _rikaCommonArtifacts = [
         typeof(SpicyBoost),
-        typeof(CardRotate),
         typeof(RandomUsb),
+        typeof(Nair)
         // typeof(SpareStatus)
     ];
     private static List<Type> _rikaBossArtifacts = [
-        typeof(MoralBoost),
-        typeof(BoostedDeck)
+        // typeof(BoostedDeck),
+        typeof(CardSleeves),
+        typeof(CardRotate)
     ];
     private static IEnumerable<Type> _rikaArtifactTypes =
         _rikaCommonArtifacts
@@ -133,12 +142,20 @@ internal class ModEntry : SimpleMod
 
     public ModEntry(IPluginPackage<IModManifest> package, IModHelper helper, ILogger logger) : base(package, helper, logger)
     {
+        var discardHandIcon = helper.Content.Sprites.RegisterSprite(package.PackageRoot.GetRelativeFile("assets/WideDiscardHand.png"));
+        DiscardHandIcon = discardHandIcon;
+        
         Instance = this;
         Harmony = new Harmony("havmir.RikaMod");
+        Harmony.PatchAll();
         
         KokoroApi = helper.ModRegistry.GetApi<IKokoroApi>("Shockah.Kokoro")!.V2;
         MoreDifficultiesApi = helper.ModRegistry.GetApi<IMoreDifficultiesApi>("TheJazMaster.MoreDifficulties");
 
+        _settings = helper.Storage.LoadJson<Settings>(SettingsFile); // 193
+        
+        helper.Events.OnSaveLoaded += (_, _) => UpdateSettings(package, helper); // 193
+        
         AnyLocalizations = new JsonLocalizationProvider(
             tokenExtractor: new SimpleLocalizationTokenExtractor(),
             localeStreamFunction: locale => package.PackageRoot.GetRelativeFile($"i18n/{locale}.json").OpenRead()
@@ -147,7 +164,7 @@ internal class ModEntry : SimpleMod
             new CurrentLocaleOrEnglishLocalizationProvider<IReadOnlyList<string>>(AnyLocalizations)
         );
 
-        if (_artmode == 1 || _artmode == 2)
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             RikaDeck = helper.Content.Decks.RegisterDeck("Rika", new DeckConfiguration
             {
@@ -250,11 +267,26 @@ internal class ModEntry : SimpleMod
                 Description = AnyLocalizations.Bind(["status", "Kiteing", "desc"]).Localize
             });
         
+        var rikaFeinticon = helper.Content.Sprites.RegisterSprite(package.PackageRoot.GetRelativeFile("assets/RikaFeint.png"));
+        RikaFlightDrawAndKiteingManager.RikaFeint = helper.Content.Statuses.RegisterStatus("RikaFeint", new StatusConfiguration
+        {
+            Definition = new StatusDef
+            {
+                isGood = true,
+                affectedByTimestop = true,
+                color = new Color("1abec7"),
+                icon = rikaFeinticon.Sprite
+            },
+            Name = AnyLocalizations.Bind(["status", "RikaFeint", "name"]).Localize,
+            Description = AnyLocalizations.Bind(["status", "RikaFeint", "desc"]).Localize
+        });
+        
         _ = new RikaFluxManager();
         _ = new RikaEnergyManager();
         _ = new RikaBackUpShieldManager();
         _ = new RikaFlightDrawAndKiteingManager();
         _ = new RikaCardsPerTurnManager();
+        //_ = new CardSleeves();
         
         ToolTipAStatusRikaFlux.RikaFluxIcon = rikaFluxicon.Sprite;
         ToolTipCompitent.RikaBackUpShieldicon = rikaBackUpShieldicon.Sprite;
@@ -265,6 +297,8 @@ internal class ModEntry : SimpleMod
         FalseIconAStatus.RikaFluxIcon = rikaFluxicon.Sprite;
         FalseIconAStatus.RikaFlightDrawIcon = rikaFlightDrawicon.Sprite;
         FalseIconAStatus.RikaKiteingicon = rikaKiteingicon.Sprite;
+        ToolTipCompitent.RikaFeintIcon = rikaFeinticon.Sprite;
+        FalseIconAStatus.RikaFeintIcon = rikaFeinticon.Sprite;
         
         ISpriteEntry rikasTraiticon = helper.Content.Sprites.RegisterSprite(package.PackageRoot.GetRelativeFile("assets/EnergyBall.png")); 
         RikasTrait = helper.Content.Cards.RegisterTrait("RikasTrait", new()
@@ -315,8 +349,8 @@ internal class ModEntry : SimpleMod
                 RegisterSprite(package, "assets/Animation/RikaMini.png").Sprite,
             ]
         });
-
-        if (_artmode == 1 || _artmode == 2)
+        
+        if (_artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             Rikachar = helper.Content.Characters.V2.RegisterPlayableCharacter("Rika", new PlayableCharacterConfigurationV2
             {
@@ -325,8 +359,8 @@ internal class ModEntry : SimpleMod
                 Starters = new StarterDeck
                 {
                     cards = [
-                        new NeoSpareShot(),
-                        new NeoQuickDodge()
+                        new CannonColorless(),
+                        new DodgeColorless()
                     ]
                 },
                 Description = AnyLocalizations.Bind(["character", "desc"]).Localize,
@@ -334,12 +368,10 @@ internal class ModEntry : SimpleMod
                 SoloStarters = new StarterDeck
                 {
                     cards = [
-                        new NeoSpareShot(),
-                        new NeoQuickDodge(),
-                        new NeoDive(),
-                        new NeoPowerBoost(),
-                        new NeoQuickBlock(),
-                        new NeoTailwind()
+                        new CannonColorless(),
+                        new CannonColorless(),
+                        new DodgeColorless(),
+                        new BasicShieldColorless()
                     ]
                 }
             });
@@ -353,8 +385,8 @@ internal class ModEntry : SimpleMod
                 Starters = new StarterDeck
                 {
                     cards = [
-                        new NeoSpareShot(),
-                        new NeoQuickDodge()
+                        new CannonColorless(),
+                        new DodgeColorless()
                     ]
                 },
                 Description = AnyLocalizations.Bind(["character", "desc"]).Localize,
@@ -362,12 +394,10 @@ internal class ModEntry : SimpleMod
                 SoloStarters = new StarterDeck
                 {
                     cards = [
-                        new NeoSpareShot(),
-                        new NeoQuickDodge(),
-                        new NeoDive(),
-                        new NeoPowerBoost(),
-                        new NeoQuickBlock(),
-                        new NeoTailwind()
+                        new CannonColorless(),
+                        new CannonColorless(),
+                        new DodgeColorless(),
+                        new BasicShieldColorless()
                     ]
                 }
             });
@@ -376,8 +406,8 @@ internal class ModEntry : SimpleMod
         MoreDifficultiesApi?.RegisterAltStarters(RikaDeck.Deck, new StarterDeck
         {
             cards = [
-                new NeoDive(),
-                new NeoQuickBlock()
+                new NeoFeint(),
+                new NeoSpareShot()
             ]
         });
         
@@ -394,6 +424,8 @@ internal class ModEntry : SimpleMod
         var powerBoostBAlphaSprite = helper.Content.Sprites.RegisterSprite(package.PackageRoot.GetRelativeFile("assets/Alpha/Card/PowerBoostB.png"));
         var energyBallSprite = rikasTraiticon;
         var tempPlaceHolderArt = helper.Content.Sprites.RegisterSprite(package.PackageRoot.GetRelativeFile("assets/Alpha/Card/Unused/BadToothCard.png"));
+        var quickDodgeBicon = helper.Content.Sprites.RegisterSprite(package.PackageRoot.GetRelativeFile("assets/Alpha/Card/QuickDodgeB.png"));
+        var powerGainBicon = helper.Content.Sprites.RegisterSprite(package.PackageRoot.GetRelativeFile("assets/Alpha/Card/PowerGainB.png"));
         Dive.RedTrashFumesBackgroundSprite = redTrashFumesBackground.Sprite;
         ShieldDraw.RedTrashFumesBackgroundSprite = redTrashFumesBackground.Sprite;
         EmergencyShield.RedTrashFumesBackgroundSprite = redTrashFumesBackground.Sprite;
@@ -429,9 +461,105 @@ internal class ModEntry : SimpleMod
         NeoEvadeBooster.TempPlaceHolderArt = tempPlaceHolderArt.Sprite;
         NeoSinghShot.TempPlaceHolderArt = tempPlaceHolderArt.Sprite;
         NeoSwoop.TempPlaceHolderArt = tempPlaceHolderArt.Sprite;
+        FalseIconADiscard.DiscardHandIcon = discardHandIcon.Sprite;
+        NeoJolt.TempPlaceHolderArt = tempPlaceHolderArt.Sprite;
+        NeoFeint.TempPlaceHolderArt = tempPlaceHolderArt.Sprite;
+        QuickDodge.BEGONEWARNING = quickDodgeBicon.Sprite;
+        NeoQuickDodge.AlphaQuickDodgeBCardArt = quickDodgeBicon.Sprite;
+        PowerGain.BEGONEWARNING = powerGainBicon.Sprite;
+        NeoPowerGain.AlphaPowerGainBCardArt = powerGainBicon.Sprite;
+        NeoPowerBoost.AlphaPowerBoostBCardArt = powerBoostBAlphaSprite.Sprite;
+        
+        helper.ModRegistry.AwaitApi<IModSettingsApi>( // 193
+            "Nickel.ModSettings",
+            modSettingsApi => modSettingsApi.RegisterModSettings(modSettingsApi.MakeList([
+                modSettingsApi.MakeProfileSelector(
+                    () => package.Manifest.DisplayName ?? package.Manifest.UniqueName,
+                    _settings.ProfileBased
+                ),
+                modSettingsApi.MakeCheckbox(
+                    () => Localizations.Localize(["settings", "NoCardSleeves", "name"]),
+                    () => _settings.ProfileBased.Current.NoCardSleeves,
+                    (_, _, value) => _settings.ProfileBased.Current.NoCardSleeves = value
+                ).SetTooltips(() =>
+                [
+                    new GlossaryTooltip("NoCardSleevesKey")
+                    {
+                        Description = Localizations.Localize(["settings", "NoCardSleeves", "desc"])
+                    }
+                ]),
+                modSettingsApi.MakeEnumStepper(
+                    () => Localizations.Localize(["settings", "artMode", "name"]),
+                    () => _settings.ProfileBased.Current._artEnumSetting,
+                    value => _settings.ProfileBased.Current._artEnumSetting = value
+                ).SetValueFormatter(
+                    value => value switch
+                    {
+                        ProfileSettings._artEnum.Default => Localizations.Localize(["settings", "artMode", "EnumCase", "Default"]),
+                        ProfileSettings._artEnum.NoIconsNoTrait => Localizations.Localize(["settings", "artMode", "EnumCase", "NoIconsNoTrait"]),
+                        ProfileSettings._artEnum.AlphaText =>Localizations.Localize(["settings", "artMode", "EnumCase", "AlphaText"]),
+                        ProfileSettings._artEnum.AlphaArt => Localizations.Localize(["settings", "artMode", "EnumCase", "AlphaArt"]),
+                        ProfileSettings._artEnum.AllActions => Localizations.Localize(["settings", "artMode", "EnumCase", "AllActions"]),
+                        ProfileSettings._artEnum.BSide => Localizations.Localize(["settings", "artMode", "EnumCase", "BSide"]),
+                        _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
+                    }
+                ).SetValueWidth(
+                    _ => 120
+                ).SetTooltips(() => [
+                    new GlossaryTooltip("artModeKey")
+                    {
+                        Description = Localizations.Localize(["settings", "artMode", "desc"])
+                    }
+                ]),
+                modSettingsApi.MakeCheckbox(
+                    () => Localizations.Localize(["settings", "playTester", "name"]),
+                    () => _settings.ProfileBased.Current.playTesterJsonProperty,
+                    (_, _, value) => _settings.ProfileBased.Current.playTesterJsonProperty = value
+                ).SetTooltips(() =>
+                [
+                    new GlossaryTooltip("playTesterJsonPropertyKey")
+                    {
+                        Description = Localizations.Localize(["settings", "playTester", "desc"])
+                    }
+                ]),
+                modSettingsApi.MakeCheckbox(
+                    () => Localizations.Localize(["settings", "logALotOfThings", "name"]),
+                    () => _settings.ProfileBased.Current.logALotOfThingsJsonProperty,
+                    (_, _, value) => _settings.ProfileBased.Current.logALotOfThingsJsonProperty = value
+                ).SetTooltips(() =>
+                [
+                    new GlossaryTooltip("logALotOfThingsJsonPropertyKey")
+                    {
+                        Description = Localizations.Localize(["settings", "logALotOfThings", "desc"])
+                    }
+                ]),
+            ]).SubscribeToOnMenuClose(_ =>
+            {
+                helper.Storage.SaveJson(SettingsFile, _settings);
+                UpdateSettings(package, helper);
+            }))
+        
+        );
+        
+        
+        
     }
     
-
+    
+    
+    private void UpdateSettings(IPluginPackage<IModManifest> package, IModHelper helper)
+    {
+        if (_artmode == ProfileSettings._artEnum.Default || _artmode == ProfileSettings._artEnum.AllActions || _artmode == ProfileSettings._artEnum.BSide || _artmode == ProfileSettings._artEnum.NoIconsNoTrait)
+        {
+            RikaDeck.Configuration.Definition.color = new Color("db9b79");
+        }
+        else if (_artmode == ProfileSettings._artEnum.AlphaArt || _artmode == ProfileSettings._artEnum.AlphaText)
+        {
+            RikaDeck.Configuration.Definition.color = new Color("db9b79"); // replace with other code, once we get the rest of the card borders and stuff working.
+            //RikaDeck.Configuration.Definition.color = new Color("f00707");
+        }
+        //Console.WriteLine($"Updated Art Mode, now _artmode = {_artmode}");
+    }
 
     public static ISpriteEntry RegisterSprite(IPluginPackage<IModManifest> package, string dir)
     {
