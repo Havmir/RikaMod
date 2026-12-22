@@ -15,15 +15,19 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
     
     private static string _cardName = "ShieldCurrent";
     // Make sure to update rarirty
-    private int _cardcostNone = 1;
+    private int _cardcostNone = 0;
     private int _cardcostA = 0;
-    private int _cardcostB = 1;
+    private int _cardcostB = 0;
     private string _actionOneNone = "RikaFlux";
     private string _actionOneA = "RikaFlux";
     private string _actionOneB = "status.libra";
     private int _actionOneAmountNone = 1;
     private int _actionOneAmountA = 1;
     private int _actionOneAmountB = 1;
+    private string _actionTwoNone = "status.drawLessNextTurn";
+    private string _actionTwoB = "status.drawLessNextTurn";
+    private int _actionTwoAmountNone = 1;
+    private int _actionTwoAmountB = 1;
     private string _descriptionNone = "_descriptionNone = null";
     private string _descriptionA = "_descriptionA = null";
     private string _descriptionB = "_descriptionB = null";
@@ -33,13 +37,11 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
     private Spr? _artNone = StableSpr.cards_Flux;
     private Spr? _artA =  StableSpr.cards_Flux;
     private Spr? _artB =  StableSpr.cards_Flux;
-    private Spr _artAlphaNone = TempPlaceHolderArt;
-    private Spr _artAlphaA = TempPlaceHolderArt;
-    private Spr _artAlphaB = TempPlaceHolderArt;
+    public static Spr _artAlphaNone;
+    public static Spr _artAlphaA;
+    public static Spr _artAlphaB;
     
-    private static bool _isplaytester = ArtManager.IsPlayTester;
-    private static bool _logALotOfThings = ArtManager.LogALotOfThings;
-    private int _artmode = ArtManager.ArtNumber;
+    private ProfileSettings._artEnum _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
     private string _artTintDefault = ArtManager.ModeDefaultArtTint;
     private bool _rikasTraitOverride = ArtManager.RikasTraitOverride;
     
@@ -47,6 +49,10 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
         Register(IPluginPackage<IModManifest> package,
             IModHelper helper)
     {
+        _artAlphaNone = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoShieldCurrent.png").Sprite;
+        _artAlphaA = ModEntry.RegisterSprite(package, "assets/Alpha/Card/ShieldCurrent.png").Sprite;
+        _artAlphaB = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoShieldCurrentB.png").Sprite;
+        
         helper.Content.Cards.RegisterCard(new CardConfiguration
         {
             CardType = MethodBase.GetCurrentMethod()!.DeclaringType!,
@@ -54,7 +60,7 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
             {
                 deck = ModEntry.Instance.RikaDeck
                     .Deck,
-                rarity = Rarity.common,
+                rarity = Rarity.uncommon,
                 dontOffer = false,
                 upgradesTo = [Upgrade.A, Upgrade.B]
             },
@@ -65,7 +71,9 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
     
     public override List<CardAction> GetActions(State s, Combat c)
     {
-        if (_artmode == 0 || _artmode == 1 || _artmode == 2)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             return upgrade switch
             {
@@ -75,6 +83,11 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                     {
                         _stringString = _actionOneNone,
                         _stringInt = $"{_actionOneAmountNone}"
+                    },
+                    new ToolTipCompitent
+                    {
+                        _stringString = _actionTwoNone,
+                        _stringInt = $"{_actionTwoAmountNone}"
                     }
                 ],
                 Upgrade.A =>
@@ -91,12 +104,17 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                     {
                         _stringString = $"{_actionOneB}",
                         _stringInt = $"{_actionOneAmountB}"
+                    },
+                    new ToolTipCompitent
+                    {
+                        _stringString = _actionTwoB,
+                        _stringInt = $"{_actionTwoAmountB}"
                     }
                 ],
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             return upgrade switch
             {
@@ -107,6 +125,11 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                         _status = _actionOneNone,
                         _statusAmount = _actionOneAmountNone,
                         _isVanilla = false
+                    },
+                    new FalseIconAStatus
+                    {
+                        _status = _actionTwoNone,
+                        _statusAmount = _actionTwoAmountNone
                     }
                 ],
                 Upgrade.A =>
@@ -124,12 +147,17 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                     {
                         _status = _actionOneB,
                         _statusAmount = _actionOneAmountB
+                    },
+                    new FalseIconAStatus
+                    {
+                        _status = _actionTwoB,
+                        _statusAmount = _actionTwoAmountB
                     }
                 ],
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             return upgrade switch
             {
@@ -143,6 +171,11 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                     {
                         _status = _actionOneNone,
                         _statusAmount = _actionOneAmountNone
+                    },
+                    new FalseIconAStatus
+                    {
+                        _status = _actionTwoNone,
+                        _statusAmount = _actionTwoAmountNone
                     }
                 ],
                 Upgrade.A =>
@@ -167,6 +200,44 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                     {
                         _status = _actionOneB,
                         _statusAmount = _actionOneAmountB
+                    },
+                    new FalseIconAStatus
+                    {
+                        _status = _actionTwoB,
+                        _statusAmount = _actionTwoAmountB
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new AStatus
+                    {
+                        status = RikaFlightDrawAndKiteingManager.RikaFeint.Status,
+                        statusAmount = 5,
+                        targetPlayer = true
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new AStatus
+                    {
+                    status = RikaFlightDrawAndKiteingManager.RikaFeint.Status,
+                    statusAmount = 5,
+                    targetPlayer = true
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new FalseIconAStatus
+                    {
+                        _status = "feintStatusName",
+                        _statusAmount = 8
                     }
                 ],
                 _ => throw new ArgumentOutOfRangeException()
@@ -183,7 +254,9 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
     
     public override void OnDraw(State s, Combat c)
     {
-        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode != ProfileSettings._artEnum.BSide)
         {
             if (upgrade == Upgrade.None)
             {
@@ -197,12 +270,18 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                     statusAmount = _actionOneAmountNone,
                     targetPlayer = true
                 });
+                c.Queue(new AStatus
+                {
+                    status = Status.drawLessNextTurn,
+                    statusAmount = _actionTwoAmountNone,
+                    targetPlayer = true
+                });
             }
             if (upgrade == Upgrade.A)
             {
                 c.Queue(new RikaEnergyCost
                 {
-                    cardCost = _cardcostNone
+                    cardCost = _cardcostA
                 });
                 c.Queue(new AStatus
                 {
@@ -223,15 +302,34 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                     statusAmount = _actionOneAmountB,
                     targetPlayer = true
                 });
+                c.Queue(new AStatus
+                {
+                    status = Status.drawLessNextTurn,
+                    statusAmount = _actionTwoAmountB,
+                    targetPlayer = true
+                });
             }
         }
-        if (_isplaytester)
+        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode == ProfileSettings._artEnum.BSide && upgrade == Upgrade.B)
+        {
+            c.Queue(new RikaEnergyCost
+            {
+                cardCost = 2
+            });
+            c.Queue(new AStatus
+            {
+                status = RikaFlightDrawAndKiteingManager.RikaFeint.Status,
+                statusAmount = 8,
+                targetPlayer = true
+            });
+        }
+        if (ModEntry.Instance._settings.ProfileBased.Current.playTesterJsonProperty)
         {
             Console.WriteLine($"[RikaMod] FlightDraw drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}");
         }
-        if (_logALotOfThings)
+        if (ModEntry.Instance._settings.ProfileBased.Current.logALotOfThingsJsonProperty)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: FlightDraw.cs] FlightDraw drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: FlightDraw.cs] FlightDraw drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn}");
         }
     }
     
@@ -239,13 +337,15 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
     
     public override CardData GetData(State state)
     {
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
         _descriptionNone =
-            $"On draw, <c=downside>-{_cardcostNone} energy</c> but gain {_actionOneAmountNone} <c=status>shield flow</c>.";
+            $"On draw, gain {_actionOneAmountNone} <c=status>shield flow</c>, <c=downside>but draw -{_actionTwoAmountNone} next turn</c>.";
         _descriptionA =
-            $"On draw, but gain {_actionOneAmountA} <c=status>shield flow</c>.";
+            $"On draw, gain {_actionOneAmountA} <c=status>shield flow</c>.";
         _descriptionB =
-            $"On draw, <c=downside>-{_cardcostB} energy</c>, but gain {_actionOneAmountB} <c=status>flux</c>.";
-        if (_artmode == 0)
+            $"On draw, gain {_actionOneAmountB} <c=status>flux</c>, <c=downside>but draw -{_actionTwoAmountB} next turn</c>.";
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait)
         {
             if (upgrade == Upgrade.None)
             {
@@ -278,7 +378,7 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 1)
+        else if (_artmode == ProfileSettings._artEnum.AlphaText)
         {
             if (upgrade == Upgrade.None)
             {
@@ -311,7 +411,7 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 2)
+        else if (_artmode == ProfileSettings._artEnum.AlphaArt)
         {
             if (upgrade == Upgrade.None)
             {
@@ -341,7 +441,7 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             if (upgrade == Upgrade.None)
             {
@@ -371,7 +471,7 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             if (upgrade == Upgrade.None)
             {
@@ -396,6 +496,37 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
                 return new CardData
                 {
                     cost = _cardcostB,
+                    artTint = _artTintDefault,
+                    art = _artB
+                };
+            }
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            if (upgrade == Upgrade.None)
+            {
+                return new CardData
+                {
+                    cost = 2,
+                    artTint = _artTintDefault,
+                    art = _artNone
+                };
+            }
+            if (upgrade == Upgrade.A)
+            {
+                return new CardData
+                {
+                    cost = 2,
+                    artTint = _artTintDefault,
+                    art = _artA,
+                    retain = true
+                };
+            }
+            if (upgrade == Upgrade.B)
+            {
+                return new CardData
+                {
+                    cost = 2,
                     artTint = _artTintDefault,
                     art = _artB
                 };
@@ -440,13 +571,13 @@ public class NeoShieldCurrent: Card, IRegisterable, IHasCustomCardTraits
 
     public IReadOnlySet<ICardTraitEntry> GetInnateTraits(State state)
     {
-        if (_artmode == 3 || _artmode == 4 || _rikasTraitOverride)
+        if (_artmode == ProfileSettings._artEnum.Default || (_artmode == ProfileSettings._artEnum.BSide && upgrade == Upgrade.B) || _rikasTraitOverride)
         {
             if (upgrade == Upgrade.None && _haveRikasTraitNone || upgrade == Upgrade.A && _haveRikasTraitA || upgrade == Upgrade.B && _haveRikasTraitB)
             {
                 return new HashSet<ICardTraitEntry> { ModEntry.Instance.RikasTrait };
             }
         }
-        return default!;
+        return new HashSet<ICardTraitEntry>();
     }
 };

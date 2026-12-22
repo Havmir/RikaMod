@@ -35,13 +35,11 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
     private Spr? _artNone = StableSpr.cards_Shield;
     private Spr? _artA =  StableSpr.cards_Shield;
     private Spr? _artB =  StableSpr.cards_Shield;
-    private Spr _artAlphaNone = TempPlaceHolderArt;
-    private Spr _artAlphaA = TempPlaceHolderArt;
-    private Spr _artAlphaB = TempPlaceHolderArt;
+    public static Spr _artAlphaNone;
+    public static Spr _artAlphaA;
+    public static Spr _artAlphaB;
     
-    private static bool _isplaytester = ArtManager.IsPlayTester;
-    private static bool _logALotOfThings = ArtManager.LogALotOfThings;
-    private int _artmode = ArtManager.ArtNumber;
+    private ProfileSettings._artEnum _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
     private string _artTintDefault = ArtManager.ModeDefaultArtTint;
     private bool _rikasTraitOverride = ArtManager.RikasTraitOverride;
     
@@ -49,6 +47,10 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
         Register(IPluginPackage<IModManifest> package,
             IModHelper helper)
     {
+        _artAlphaNone = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoQuickBlock.png").Sprite;
+        _artAlphaB = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoQuickBlockB.png").Sprite;
+        _artAlphaA = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoQuickBlockA.png").Sprite;
+        
         helper.Content.Cards.RegisterCard(new CardConfiguration
         {
             CardType = MethodBase.GetCurrentMethod()!.DeclaringType!,
@@ -67,7 +69,9 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
     
     public override List<CardAction> GetActions(State s, Combat c)
     {
-        if (_artmode == 0 || _artmode == 1 || _artmode == 2)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             return upgrade switch
             {
@@ -103,7 +107,7 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             return upgrade switch
             {
@@ -139,7 +143,7 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             return upgrade switch
             {
@@ -187,6 +191,57 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new AStatus
+                    {
+                        status = Status.shield,
+                        statusAmount = 1,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = RikaFlightDrawAndKiteingManager.RikaFeint.Status,
+                        statusAmount = 2,
+                        targetPlayer = true
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new AStatus
+                    {
+                        status = Status.shield,
+                        statusAmount = 1,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = RikaFlightDrawAndKiteingManager.RikaFeint.Status,
+                        statusAmount = 2,
+                        targetPlayer = true
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new FalseIconAStatus
+                    {
+                        _status = "status.shield",
+                        _statusAmount = 2
+                    },
+                    new FalseIconAStatus
+                    {
+                        _status = "feintStatusName",
+                        _statusAmount = 3,
+                        _isVanilla = false
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
         else
         {
             Console.WriteLine($"[RikaMod: Neo{_cardName}.cs] Please tell Havmir that this card is buggy when ArtMode = {_artmode}.");
@@ -198,7 +253,9 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
     
     public override void OnDraw(State s, Combat c)
     {
-        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode != ProfileSettings._artEnum.BSide)
         {
             if (upgrade == Upgrade.None)
             {
@@ -248,13 +305,32 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 });
             }
         }
-        if (_isplaytester)
+        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode == ProfileSettings._artEnum.BSide && upgrade == Upgrade.B)
+        {
+            c.Queue(new RikaEnergyCost
+            {
+                cardCost = 1
+            });
+            c.Queue(new AStatus
+            {
+                status = Status.shield,
+                statusAmount = 2,
+                targetPlayer = true
+            });
+            c.Queue(new AStatus
+            {
+                status = RikaFlightDrawAndKiteingManager.RikaFeint.Status,
+                statusAmount = 3,
+                targetPlayer = true
+            });
+        }
+        if (ModEntry.Instance._settings.ProfileBased.Current.playTesterJsonProperty)
         {
             Console.WriteLine($"[RikaMod] Neo{_cardName} drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}");
         }
-        if (_logALotOfThings)
+        if (ModEntry.Instance._settings.ProfileBased.Current.logALotOfThingsJsonProperty)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: Neo{_cardName}.cs] {_cardName} drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: Neo{_cardName}.cs] {_cardName} drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn}");
         }
     }
     
@@ -262,13 +338,15 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
     
     public override CardData GetData(State state)
     {
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
         _descriptionNone =
             $"On draw, <c=downside>-{_cardcostNone} energy</c> but gain {_actionOneAmountNone} <c=status>temp shield</c>.";
         _descriptionA =
             $"On draw, <c=downside>-{_cardcostA} energy</c> but gain {_actionOneAmountA} <c=status>temp shield</c>.";
         _descriptionB =
             $"On draw, <c=downside>-{_cardcostB} energy</c>, gain {_actionOneAmountB} <c=status>temp shield</c> & {_actionTwoAmountB} <c=status>shield</c>.";
-        if (_artmode == 0)
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait)
         {
             if (upgrade == Upgrade.None)
             {
@@ -301,7 +379,7 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 1)
+        else if (_artmode == ProfileSettings._artEnum.AlphaText)
         {
             if (upgrade == Upgrade.None)
             {
@@ -334,7 +412,7 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 2)
+        else if (_artmode == ProfileSettings._artEnum.AlphaArt)
         {
             if (upgrade == Upgrade.None)
             {
@@ -364,7 +442,7 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             if (upgrade == Upgrade.None)
             {
@@ -394,7 +472,7 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             if (upgrade == Upgrade.None)
             {
@@ -419,6 +497,36 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
                 return new CardData
                 {
                     cost = _cardcostB,
+                    artTint = _artTintDefault,
+                    art = _artB
+                };
+            }
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            if (upgrade == Upgrade.None)
+            {
+                return new CardData
+                {
+                    cost = 1,
+                    artTint = _artTintDefault,
+                    art = _artNone
+                };
+            }
+            if (upgrade == Upgrade.A)
+            {
+                return new CardData
+                {
+                    cost = 0,
+                    artTint = _artTintDefault,
+                    art = _artA
+                };
+            }
+            if (upgrade == Upgrade.B)
+            {
+                return new CardData
+                {
+                    cost = 1,
                     artTint = _artTintDefault,
                     art = _artB
                 };
@@ -463,13 +571,13 @@ public class NeoQuickBlock : Card, IRegisterable, IHasCustomCardTraits
 
     public IReadOnlySet<ICardTraitEntry> GetInnateTraits(State state)
     {
-        if (_artmode == 3 || _artmode == 4 || _rikasTraitOverride)
+        if (_artmode == ProfileSettings._artEnum.Default || (_artmode == ProfileSettings._artEnum.BSide && upgrade == Upgrade.B) || _rikasTraitOverride)
         {
             if (upgrade == Upgrade.None && _haveRikasTraitNone || upgrade == Upgrade.A && _haveRikasTraitA || upgrade == Upgrade.B && _haveRikasTraitB)
             {
                 return new HashSet<ICardTraitEntry> { ModEntry.Instance.RikasTrait };
             }
         }
-        return default!;
+        return new HashSet<ICardTraitEntry>();
     }
 };

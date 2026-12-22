@@ -30,7 +30,7 @@ public class BoostedDeck : Artifact, IRegisterable
     private static bool _isplaytester = ArtManager.IsPlayTester;
     private static bool _logALotOfThings = ArtManager.LogALotOfThings;
     
-    public override void OnPlayerDeckShuffle(State state, Combat combat)
+    public override void OnTurnStart(State state, Combat combat)
     {
         Combat combat1 = combat;
         AStatus a = new AStatus();
@@ -42,11 +42,11 @@ public class BoostedDeck : Artifact, IRegisterable
 
         if (_isplaytester)
         {
-            Console.WriteLine("[RikaMod] BoostedDeck proc");
+            Console.WriteLine("[RikaMod] Boosted Deck Proc");
         }
         if (_logALotOfThings)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: BoostedDeck.cs] BoostedDeck Proc | Turn: {combat.turn}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: BoostedDecl.cs] Boosted Deck Proc | Turn: {combat.turn}");
         }
     }
 

@@ -26,7 +26,7 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
     private string _actionTwoB = "action.drawCard";
     private int _actionTwoAmountNone = 4;
     private int _actionTwoAmountA = 6;
-    private int _actionTwoAmountB = 2;
+    private int _actionTwoAmountB = 3;
     private string _descriptionNone = "_descriptionNone = null";
     private string _descriptionA = "_descriptionA = null";
     private string _descriptionB = "_descriptionB = null";
@@ -37,9 +37,7 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
     private Spr? _artA =  StableSpr.cards_ThinkTwice;
     private Spr? _artB =  StableSpr.cards_ThinkTwice;
     
-    private static bool _isplaytester = ArtManager.IsPlayTester;
-    private static bool _logALotOfThings = ArtManager.LogALotOfThings;
-    private int _artmode = ArtManager.ArtNumber;
+    private ProfileSettings._artEnum _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
     private string _artTintDefault = ArtManager.ModeDefaultArtTint;
     private bool _rikasTraitOverride = ArtManager.RikasTraitOverride;
     
@@ -73,13 +71,15 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
     public static Spr ReplaceHandB19;
     public static Spr ReplaceHandB20;
     
+    int x;
+    
     public static void
         Register(IPluginPackage<IModManifest> package,
             IModHelper helper)
     {
-        BaseArt = ModEntry.RegisterSprite(package, "assets/Card/ReplaceHand.png").Sprite;
+        BaseArt = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoReplaceHand.png").Sprite;
         ReplaceHandDrawn = ModEntry.RegisterSprite(package, "assets/Alpha/Card/ReplaceHandDrawn.png").Sprite;
-        ReplaceHandA = ModEntry.RegisterSprite(package, "assets/Alpha/Card/ReplaceHandA.png").Sprite;
+        ReplaceHandA = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoReplaceHandA.png").Sprite;
         ReplaceHandB0 = ModEntry.RegisterSprite(package, "assets/Alpha/Card/ReplaceHandB/ReplaceHandB0.png").Sprite;
         ReplaceHandB1 = ModEntry.RegisterSprite(package, "assets/Alpha/Card/ReplaceHandB/ReplaceHandB1.png").Sprite;
         ReplaceHandB2 = ModEntry.RegisterSprite(package, "assets/Alpha/Card/ReplaceHandB/ReplaceHandB2.png").Sprite;
@@ -120,7 +120,9 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
     
     public override List<CardAction> GetActions(State s, Combat c)
     {
-        if (_artmode == 0 || _artmode == 1 || _artmode == 2)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             return upgrade switch
             {
@@ -166,7 +168,7 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             return upgrade switch
             {
@@ -206,7 +208,7 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             return upgrade switch
             {
@@ -258,6 +260,300 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
+        else if (_artmode == ProfileSettings._artEnum.BSide && x == 0)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Discard
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Exhaust
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide && x == 1)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Discard
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Exhaust
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide && x == 2)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Exhaust
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Discard
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide && x == 3)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Exhaust
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Discard
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide && x == 4)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Discard
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Exhaust
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide && x == 5)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new ADiscard(),
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Exhaust
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Deck
+                    },
+                    new ASearchForColor
+                    {
+                        amount = 99,
+                        deck = ModEntry.Instance.RikaDeck.Deck,
+                        from = CardDestination.Discard
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
         else
         {
             Console.WriteLine($"[RikaMod: Neo{_cardName}.cs] Please tell Havmir that this card is buggy when ArtMode = {_artmode}.");
@@ -269,9 +565,14 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
     
     public override void OnDraw(State s, Combat c)
     {
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        x = s.rngActions.NextInt();
+        x = x % 5;
+        
         _turncount = c.turn;
 
-        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0)
+        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode != ProfileSettings._artEnum.BSide)
         {
             if (upgrade == Upgrade.None && _turncount != _whenused)
             {
@@ -309,13 +610,13 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 _usedthisturn++;
             }
         }
-        if (_isplaytester)
+        if (ModEntry.Instance._settings.ProfileBased.Current.playTesterJsonProperty)
         {
-            Console.WriteLine($"[RikaMod] Neo{_cardName} drawn | Upgrade: {upgrade} | Turn: {c.turn} | _turncount = {_turncount} | _usedthisturn = {_usedthisturn} | _whenused = {_whenused} | _whenBused = {_whenBused} | rikaCardsPerTurnNumber = {ModEntry.Instance.Helper.ModData.GetModDataOrDefault(s, "rikaCardsPerTurnNumber", 0)} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}");
+            Console.WriteLine($"[RikaMod] Neo{_cardName} drawn | Upgrade: {upgrade} | Turn: {c.turn} | _turncount = {_turncount} | _usedthisturn = {_usedthisturn} | _whenused = {_whenused} | _whenBused = {_whenBused} | rikaCardsPerTurnNumber = {ModEntry.Instance.Helper.ModData.GetModDataOrDefault(s, "rikaCardsPerTurnNumber", 0)} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}, Rolled Number {x}");
         }
-        if (_logALotOfThings)
+        if (ModEntry.Instance._settings.ProfileBased.Current.logALotOfThingsJsonProperty)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: Neo{_cardName}.cs] Neo{_cardName} drawn | Upgrade: {upgrade} | Turn: {c.turn} | _turncount = {_turncount} | _usedthisturn = {_usedthisturn} | _whenused = {_whenused} | _whenBused = {_whenBused} | rikaCardsPerTurnNumber = {ModEntry.Instance.Helper.ModData.GetModDataOrDefault(s, "rikaCardsPerTurnNumber", 0)} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: Neo{_cardName}.cs] Neo{_cardName} drawn | Upgrade: {upgrade} | Turn: {c.turn} | _turncount = {_turncount} | _usedthisturn = {_usedthisturn} | _whenused = {_whenused} | _whenBused = {_whenBused} | rikaCardsPerTurnNumber = {ModEntry.Instance.Helper.ModData.GetModDataOrDefault(s, "rikaCardsPerTurnNumber", 0)} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}, Rolled Number {x}");
         }
     }
     
@@ -323,7 +624,9 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
     
     public override CardData GetData(State state)
     {
-        if (_artmode == 0 || _artmode == 1 || _artmode == 3 || _artmode == 4)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.Default || _artmode == ProfileSettings._artEnum.AllActions)
         {
             if (_turncount != _whenused)
             {
@@ -344,7 +647,7 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 _descriptionB = $"Discard your hand and draw {_actionTwoAmountB}. (Max 20 times a turn; <c=damage>{_usedthisturn}/20</c>)";
             }
         }
-        if (_artmode == 4)
+        if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             if (_turncount != _whenused)
             {
@@ -365,14 +668,14 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 _descriptionB = $"On draw, discard your hand and draw {_actionTwoAmountB}. (Max 20 times a turn; <c=damage>{_usedthisturn}/20</c>)";
             }
         }
-        if (_artmode == 2)
+        if (_artmode == ProfileSettings._artEnum.AlphaArt)
         {
             _descriptionNone = "";
             _descriptionA = "";
             _descriptionB = "";
         }
         
-        if (_artmode == 0 || _artmode == 3 || _artmode == 4)
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.Default || _artmode == ProfileSettings._artEnum.AllActions)
         {
             if (upgrade == Upgrade.None && _turncount != _whenused)
             {
@@ -435,7 +738,7 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 1 || _artmode == 2)
+        else if (_artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             if (upgrade == Upgrade.None && _turncount != _whenused)
             {
@@ -688,6 +991,39 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            if (upgrade == Upgrade.None)
+            {
+                return new CardData
+                {
+                    cost = 3,
+                    artTint = _artTintDefault,
+                    art = _artNone,
+                    description = "<c=downside>Discard your hand</c> Draw all <c=db9b79>Rika</c> Cards from your Deck."
+                };
+            }
+            if (upgrade == Upgrade.A)
+            {
+                return new CardData
+                {
+                    cost = 2,
+                    artTint = _artTintDefault,
+                    art = _artA,
+                    description = "<c=downside>Discard your hand</c> Draw all <c=db9b79>Rika</c> Cards from your Deck."
+                };
+            }
+            if (upgrade == Upgrade.B)
+            {
+                return new CardData
+                {
+                    cost = 3,
+                    artTint = _artTintDefault,
+                    art = _artB,
+                    description = "<c=downside>Discard your hand</c> Draw all <c=db9b79>Rika</c>."
+                };
+            }
+        }
         else
         {
             if (upgrade == Upgrade.None && _turncount != _whenused)
@@ -757,14 +1093,14 @@ public class NeoReplaceHand : Card, IRegisterable, IHasCustomCardTraits
 
     public IReadOnlySet<ICardTraitEntry> GetInnateTraits(State state)
     {
-        if (_artmode == 3 || _artmode == 4 || _rikasTraitOverride)
+        if (_artmode == ProfileSettings._artEnum.Default || _rikasTraitOverride)
         {
             if (upgrade == Upgrade.None && _haveRikasTraitNone || upgrade == Upgrade.A && _haveRikasTraitA || upgrade == Upgrade.B && _haveRikasTraitB)
             {
                 return new HashSet<ICardTraitEntry> { ModEntry.Instance.RikasTrait };
             }
         }
-        return default!;
+        return new HashSet<ICardTraitEntry>();
     }
     
     public override void OnExitCombat(State s, Combat c)

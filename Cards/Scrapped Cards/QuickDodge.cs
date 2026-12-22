@@ -15,11 +15,13 @@ public class QuickDodge : Card, IRegisterable
 
     public static Spr QuickDodgeB;
     
+    public static Spr BEGONEWARNING;
+    
     public static void
         Register(IPluginPackage<IModManifest> package,
             IModHelper helper)
     {
-        QuickDodgeB = ModEntry.RegisterSprite(package, "assets/Alpha/Card/QuickDodgeB.png").Sprite;
+        QuickDodgeB = BEGONEWARNING;
         
         helper.Content.Cards.RegisterCard(new CardConfiguration
         {

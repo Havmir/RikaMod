@@ -36,7 +36,7 @@ public class RikaFluxManager : IKokoroApi.IV2.IStatusLogicApi.IHook
     {
         if (args.Status != RikaFlux.Status)
             return false;
-        if (args.Timing != IKokoroApi.IV2.IStatusLogicApi.StatusTurnTriggerTiming.TurnStart)
+        if (args.Timing != IKokoroApi.IV2.IStatusLogicApi.StatusTurnTriggerTiming.TurnEnd)
             return false;
         if (args.Amount == 0)
             return false;

@@ -18,9 +18,9 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
     public static Spr TempPlaceHolderArt;
     
     private static string _cardName = "AdjustGameplan";
-    private int _cardcostNone = 0;
-    private int _cardcostA = 0;
-    private int _cardcostB = 0;
+    private int _cardcostNone = 1;
+    private int _cardcostA = 1;
+    private int _cardcostB = 1;
     private int _attackDamageNone = 1;
     private int _attackDamageA = 1;
     private int _attackDamageB = 3;
@@ -52,25 +52,37 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
     private Spr? _artFlippedA =  StableSpr.cards_Shield;
     private Spr? _artNotFlippedB =  StableSpr.cards_Cannon;
     private Spr? _artFlippedB =  StableSpr.cards_Shield;
-    private Spr _artNotFlippedAlphaNone = TempPlaceHolderArt;
-    private Spr _artFlippedAlphaNone = TempPlaceHolderArt;
-    private Spr _artNotFlippedAlphaA = TempPlaceHolderArt;
-    private Spr _artFlippedAlphaA = TempPlaceHolderArt;
-    private Spr _artNotFlippedAlphaB = TempPlaceHolderArt;
-    private Spr _artFlippedAlphaB = TempPlaceHolderArt;
+    public static Spr _artNotFlippedAlphaNone;
+    public static Spr _artFlippedAlphaNone;
+    public static Spr _artNotFlippedAlphaA;
+    public static Spr _artFlippedAlphaA;
+    public static Spr _artNotFlippedAlphaB;
+    public static Spr _artFlippedAlphaB;
     
-    private static bool _isplaytester = ArtManager.IsPlayTester;
-    private static bool _logALotOfThings = ArtManager.LogALotOfThings;
-    private int _artmode = ArtManager.ArtNumber;
+    private ProfileSettings._artEnum _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
     private string _artTintDefault = ArtManager.ModeDefaultArtTint;
     private bool _rikasTraitOverride = ArtManager.RikasTraitOverride;
-
+    
+    private int _flippedNumberThisTurn = 0;
+    private int _turncount;
+    private int _whenused = 9999;
+    private bool _hasThisCardsRNGBeenRolled = false;
+    private int _thisCardsRNGNumber = -1;
+    
+    
     private bool _flipMemory = false;
     
     public static void
         Register(IPluginPackage<IModManifest> package,
             IModHelper helper)
     {
+        _artNotFlippedAlphaNone = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoAlphaAdjustGameplan.png").Sprite;
+        _artFlippedAlphaNone = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoAlphaAdjustGameplanFlipped.png").Sprite;
+        _artNotFlippedAlphaA = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoAlphaAdjustGameplanA.png").Sprite;
+        _artFlippedAlphaA = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoAlphaAdjustGameplanAFlipped.png").Sprite;
+        _artNotFlippedAlphaB = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoAlphaAdjustGameplanB.png").Sprite;
+        _artFlippedAlphaB = ModEntry.RegisterSprite(package, "assets/NeoAlpha/NeoAlphaAdjustGameplanBFlipped.png").Sprite;
+        
         helper.Content.Cards.RegisterCard(new CardConfiguration
         {
             CardType = MethodBase.GetCurrentMethod()!.DeclaringType!,
@@ -93,7 +105,9 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
     
     public override List<CardAction> GetActions(State s, Combat c)
     {
-        if (_artmode == 0 || _artmode == 1 || _artmode == 2)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             return upgrade switch
             {
@@ -163,7 +177,7 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             return upgrade switch
             {
@@ -236,7 +250,8 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                     {
                         _status = _statusOneB,
                         _statusAmount = _shieldFlowB,
-                        disabled = !flipped
+                        disabled = !flipped,
+                        _isVanilla = false
                     },
                     new FalseIconAStatus
                     {
@@ -248,7 +263,7 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             return upgrade switch
             {
@@ -343,6 +358,69 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new FalseIconAAtack
+                    {
+                        _damageNumber = GetDmg(s, 2),
+                        disabled = flipped
+                    },
+                    new ADummyAction(),
+                    new FalseIconAStatus
+                    {
+                        _status = "status.evade",
+                        _statusAmount = 1,
+                        disabled = !flipped
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new FalseIconAAtack
+                    {
+                        _damageNumber = GetDmg(s, 2),
+                        disabled = flipped
+                    },
+                    new ADummyAction(),
+                    new FalseIconAStatus
+                    {
+                        _status = "status.evade",
+                        _statusAmount = 1,
+                        disabled = !flipped
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new FalseIconAAtack
+                    {
+                        _damageNumber = GetDmg(s, 2),
+                        disabled = flipped
+                    },
+                    new FalseIconAAtack
+                    {
+                        _damageNumber = GetDmg(s, 2),
+                        disabled = flipped
+                    },
+                    new ADummyAction(),
+                    new FalseIconAStatus
+                    {
+                        _status = "status.evade",
+                        _statusAmount = 1,
+                        disabled = !flipped
+                    },
+                    new FalseIconAStatus
+                    {
+                        _status = "status.evade",
+                        _statusAmount = 1,
+                        disabled = !flipped
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
         else
         {
             Console.WriteLine($"[RikaMod: Neo{_cardName}.cs] Please tell Havmir that this card is buggy when ArtMode = {_artmode}.");
@@ -354,105 +432,211 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
     
     public override void OnDraw(State s, Combat c)
     {
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
         _flipMemory = flipped;
-        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0)
+
+        if (_turncount < c.turn)
         {
-            if (upgrade == Upgrade.None)
-            {
-                c.Queue(new AAttack
-                {
-                    damage = GetDmg(s, _attackDamageNone),
-                    fast = true,
-                    disabled = flipped
-                });
-                c.Queue(new AAttack
-                {
-                    damage = GetDmg(s, _attackDamageNone),
-                    fast = true,
-                    disabled = flipped
-                });
-                c.Queue(new AStatus
-                {
-                    status = Status.shield,
-                    statusAmount = _shieldNone,
-                    targetPlayer = true,
-                    disabled = !flipped
-                });
-                c.Queue(new AStatus
-                {
-                    status = Status.tempShield,
-                    statusAmount = _tempShieldNone,
-                    targetPlayer = true,
-                    disabled = !flipped
-                });
-            }
-            if (upgrade == Upgrade.A)
-            {
-                c.Queue(new AAttack
-                {
-                    damage = GetDmg(s, 1),
-                    fast = true,
-                    disabled = flipped
-                });
-                c.Queue(new AAttack
-                {
-                    damage = GetDmg(s, 1),
-                    fast = true,
-                    disabled = flipped
-                });
-                c.Queue(new AAttack
-                {
-                    damage = GetDmg(s, 1),
-                    fast = true,
-                    disabled = flipped
-                });
-                c.Queue(new AStatus
-                {
-                    status = Status.shield,
-                    statusAmount = 2,
-                    targetPlayer = true,
-                    disabled = !flipped
-                });
-                c.Queue(new AStatus
-                {
-                    status = Status.tempShield,
-                    statusAmount = 2,
-                    targetPlayer = true,
-                    disabled = !flipped
-                });
-            }
-            if (upgrade == Upgrade.B)
-            {
-                c.Queue(new AAttack
-                {
-                    damage = GetDmg(s, 3),
-                    fast = true,
-                    disabled = flipped,
-                    piercing = true
-                });
-                c.Queue(new AStatus
-                {
-                    status = RikaFluxManager.RikaFlux.Status,
-                    statusAmount = 1,
-                    targetPlayer = true,
-                    disabled = !flipped
-                });
-                c.Queue(new AStatus
-                {
-                    status = Status.libra,
-                    statusAmount = 1,
-                    targetPlayer = true,
-                    disabled = !flipped
-                });
-            }
+            _flippedNumberThisTurn = 0;
         }
-        if (_isplaytester)
+        _turncount = c.turn;
+        if (_hasThisCardsRNGBeenRolled == false)
         {
-            Console.WriteLine($"[RikaMod] NeoAdjustGameplan drawn | flipped: {flipped} | | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}");
+            _thisCardsRNGNumber = s.rngActions.NextInt();
+            _thisCardsRNGNumber %= 100;
         }
-        if (_logALotOfThings)
+        
+            if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode != ProfileSettings._artEnum.BSide)
+            {
+                if (upgrade == Upgrade.None)
+                {
+                    c.Queue(new RikaEnergyCost
+                    {
+                        cardCost = _cardcostNone
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, _attackDamageNone),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, _attackDamageNone),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.shield,
+                        statusAmount = _shieldNone,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.tempShield,
+                        statusAmount = _tempShieldNone,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                }
+
+                if (upgrade == Upgrade.A)
+                {
+                    c.Queue(new RikaEnergyCost
+                    {
+                        cardCost = _cardcostA
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 1),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 1),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 1),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.shield,
+                        statusAmount = 2,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.tempShield,
+                        statusAmount = 2,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                }
+
+                if (upgrade == Upgrade.B)
+                {
+                    c.Queue(new RikaEnergyCost
+                    {
+                        cardCost = _cardcostB
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 3),
+                        fast = true,
+                        disabled = flipped,
+                        piercing = true
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = RikaFluxManager.RikaFlux.Status,
+                        statusAmount = 1,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.libra,
+                        statusAmount = 1,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                }
+            }
+            if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode == ProfileSettings._artEnum.BSide)
+            {
+                if (upgrade == Upgrade.None)
+                {
+                    c.Queue(new RikaEnergyCost
+                    {
+                        cardCost = 1
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 2),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.evade,
+                        statusAmount = 1,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                }
+
+                if (upgrade == Upgrade.A)
+                {
+                    c.Queue(new RikaEnergyCost
+                    {
+                        cardCost = 1
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 2),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.evade,
+                        statusAmount = 1,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                }
+
+                if (upgrade == Upgrade.B)
+                {
+                    c.Queue(new RikaEnergyCost
+                    {
+                        cardCost = 2
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 2),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AAttack
+                    {
+                        damage = GetDmg(s, 2),
+                        fast = true,
+                        disabled = flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.evade,
+                        statusAmount = 1,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                    c.Queue(new AStatus
+                    {
+                        status = Status.evade,
+                        statusAmount = 1,
+                        targetPlayer = true,
+                        disabled = !flipped
+                    });
+                }
+            }
+        if (ModEntry.Instance._settings.ProfileBased.Current.playTesterJsonProperty)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: NeoAdjustGameplan.cs] AdjustGameplan drawn | flipped: {flipped} | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn} | ");
+            Console.WriteLine($"[RikaMod] NeoAdjustGameplan drawn | flipped: {flipped} | | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | _turncount = {_turncount} | c.turn = {c.turn} | _flippedNumberThisTurn = {_flippedNumberThisTurn} | _hasThisCardsRNGBeenRolled = {_hasThisCardsRNGBeenRolled} | _thisCardsRNGNumber = {_thisCardsRNGNumber}");
+        }
+        if (ModEntry.Instance._settings.ProfileBased.Current.logALotOfThingsJsonProperty)
+        {
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: NeoAdjustGameplan.cs] AdjustGameplan drawn | flipped: {flipped} | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn} | _turncount = {_turncount} | _flippedNumberThisTurn = {_flippedNumberThisTurn} | _hasThisCardsRNGBeenRolled = {_hasThisCardsRNGBeenRolled} | _thisCardsRNGNumber = {_thisCardsRNGNumber}");
         }
     }
     
@@ -460,6 +644,8 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
     
     public override CardData GetData(State state)
     {
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
         _flipMemory = flipped;
         _descriptionNotFlippedNone =
             $"On draw, attack for <c=redd>{GetDmg(state, 1)}</c> dmg twice OR gain {_shieldNone} <c=status>shield</c> & {_tempShieldNone} <c=status>temp shield</c>.";
@@ -470,7 +656,7 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
         _descriptionNotFlippedB =
             $"On draw, attack for <c=redd>{GetDmg(state, 3)}</c> <c=keyword>piercing</c> dmg OR gain {_shieldFlowB} <c=status>shield flow</c> & {_fluxB} <c=status>flux</c>.";
         _descriptionFlippedB = _descriptionNotFlippedB;
-        if (_artmode == 0)
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait)
         {
             if (upgrade == Upgrade.None && flipped == false)
             {
@@ -545,7 +731,7 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 1)
+        else if (_artmode == ProfileSettings._artEnum.AlphaText)
         {
             if (upgrade == Upgrade.None && flipped == false)
             {
@@ -620,7 +806,7 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 2)
+        else if (_artmode == ProfileSettings._artEnum.AlphaArt)
         {
             if (upgrade == Upgrade.None && flipped == false)
             {
@@ -689,7 +875,7 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 3 ||  _artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.Default || _artmode == ProfileSettings._artEnum.AllActions)
         {
             if (upgrade == Upgrade.None && flipped == false)
             {
@@ -729,6 +915,75 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
                 return new CardData
                 {
                     cost = _cardcostA,
+                    artTint = _artTintDefault,
+                    art = _artFlippedA,
+                    floppable = true,
+                    unplayable = true
+                };
+            }
+            if (upgrade == Upgrade.B && flipped == false)
+            {
+                return new CardData
+                {
+                    cost = _cardcostB,
+                    artTint = _artTintDefault,
+                    art = _artNotFlippedB,
+                    floppable = true,
+                    unplayable = true
+                };
+            }
+            if (upgrade == Upgrade.B && flipped)
+            {
+                return new CardData
+                {
+                    cost = _cardcostB,
+                    artTint = _artTintDefault,
+                    art = _artFlippedB,
+                    floppable = true,
+                    unplayable = true
+                };
+            }
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            if (upgrade == Upgrade.None && flipped == false)
+            {
+                return new CardData
+                {
+                    cost = 1,
+                    artTint = _artTintDefault,
+                    art = _artNotFlippedNone,
+                    floppable = true,
+                    unplayable = true
+                };
+            }
+            if (upgrade == Upgrade.None && flipped)
+            {
+                return new CardData
+                {
+                    cost = _cardcostNone,
+                    artTint = _artTintDefault,
+                    art = _artFlippedNone,
+                    floppable = true,
+                    unplayable = true
+                };
+            }
+            if (upgrade == Upgrade.A && flipped == false)
+            {
+                return new CardData
+                {
+                    cost = 0,
+                    artTint = _artTintDefault,
+                    art = _artNotFlippedA,
+                    floppable = true,
+                    unplayable = true
+                };
+            }
+            if (upgrade == Upgrade.A && flipped)
+            {
+                return new CardData
+                {
+                    cost = 2,
                     artTint = _artTintDefault,
                     art = _artFlippedA,
                     floppable = true,
@@ -837,16 +1092,16 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
     }
     
 
-    public IReadOnlySet<ICardTraitEntry> GetInnateTraits(State state)
+    public IReadOnlySet<ICardTraitEntry> GetInnateTraits(State s)
     {
-        if (_artmode == 3 || _artmode == 4 || _rikasTraitOverride)
+        if (_artmode == ProfileSettings._artEnum.Default || _artmode == ProfileSettings._artEnum.BSide || _rikasTraitOverride)
         {
             if (upgrade == Upgrade.None && _haveRikasTraitNone || upgrade == Upgrade.A && _haveRikasTraitA || upgrade == Upgrade.B && _haveRikasTraitB)
             {
                 return new HashSet<ICardTraitEntry> { ModEntry.Instance.RikasTrait };
             }
         }
-        return default!;
+        return new HashSet<ICardTraitEntry>();
     }
     
     public static void CardRewardEdgeCaseFlip(State state, Combat __instance)
@@ -859,30 +1114,57 @@ public class NeoAdjustGameplan : Card, IRegisterable, IHasCustomCardTraits
             }
         }
     }
+
+    private ConsoleKeyInfo test;
     
     public override void OnFlip(G g)
     {
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
         _flipMemory = flipped;
-        if (_isplaytester)
+        
+        _flippedNumberThisTurn++;
+        if (_flippedNumberThisTurn > 20 && _artmode == ProfileSettings._artEnum.BSide)
         {
-            Console.WriteLine($"[RikaMod Neo{_cardName}.cs] OnFlip | _flipMemory = {_flipMemory} | uuid = {uuid} | flipped = {flipped} | upgrade = {upgrade}");
+            if (_thisCardsRNGNumber >= 0 && _thisCardsRNGNumber <= 14)
+            {
+                if (g.state.route is Combat c)
+                {   
+                    Card? card = g.state.FindCard(uuid);
+                    if (card == null || !c.hand.Contains(card))
+                        return;
+                    card.ExhaustFX();
+                    c.hand.Remove(card);
+                    c.QueueImmediate(new AAddCard
+                    {
+                        card = new NeoWhaWhy{upgrade = upgrade, BSideOverride = true},
+                        destination = CardDestination.Hand,
+                        amount = 1
+                    });
+                }
+            }
         }
-        if (_logALotOfThings)
+        
+        if (ModEntry.Instance._settings.ProfileBased.Current.playTesterJsonProperty)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: Neo{_cardName}.cs] OnFlip | _flipMemory = {_flipMemory} | uuid = {uuid} | flipped = {flipped} | upgrade = {upgrade}");
+            Console.WriteLine($"[RikaMod Neo{_cardName}.cs] OnFlip | _flipMemory = {_flipMemory} | uuid = {uuid} | flipped = {flipped} | upgrade = {upgrade} | _turncount = {_turncount} | _flippedNumberThisTurn = {_flippedNumberThisTurn} | _hasThisCardsRNGBeenRolled = {_hasThisCardsRNGBeenRolled} | _thisCardsRNGNumber = {_thisCardsRNGNumber}");
+        }
+        if (ModEntry.Instance._settings.ProfileBased.Current.logALotOfThingsJsonProperty)
+        {
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: Neo{_cardName}.cs] OnFlip | _flipMemory = {_flipMemory} | uuid = {uuid} | flipped = {flipped} | upgrade = {upgrade} | _turncount = {_turncount} | _flippedNumberThisTurn = {_flippedNumberThisTurn} | _hasThisCardsRNGBeenRolled = {_hasThisCardsRNGBeenRolled} | _thisCardsRNGNumber = {_thisCardsRNGNumber}");
         }
     }
     
     public override void OnExitCombat(State s, Combat c)
     {
         flipped = _flipMemory;
-        if (_isplaytester)
+        if (ModEntry.Instance._settings.ProfileBased.Current.playTesterJsonProperty)
         {
             Console.WriteLine($"[RikaMod Neo{_cardName}.cs] OnExitCombat | _flipMemory = {_flipMemory} | uuid = {uuid} | flipped = {flipped} | upgrade = {upgrade}");
         }
-        if (_logALotOfThings)
+        if (ModEntry.Instance._settings.ProfileBased.Current.logALotOfThingsJsonProperty)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: Neo{_cardName}.cs] OnExitCombat | _flipMemory = {_flipMemory} | uuid = {uuid} | flipped = {flipped} | upgrade = {upgrade}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: Neo{_cardName}.cs] OnExitCombat | _flipMemory = {_flipMemory} | uuid = {uuid} | flipped = {flipped} | upgrade = {upgrade}");
         }
     }
 };

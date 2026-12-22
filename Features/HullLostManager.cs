@@ -19,7 +19,7 @@ public class HullLostManager
         }
         if (_logALotOfThings)
         {
-            ModEntry.Instance.Logger.LogInformation("[RikaMod: HullLostManager.cs] Combat start!");
+            ModEntry.Instance.Logger.LogDebug("[RikaMod: HullLostManager.cs] Combat start!");
         }
     }
     
@@ -32,7 +32,7 @@ public class HullLostManager
         }
         if (_logALotOfThings)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: HullLostManager.cs] Turn {combat.turn} start!");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: HullLostManager.cs] Turn {combat.turn} start!");
         }
     }
 
@@ -51,7 +51,7 @@ public class HullLostManager
         }
         if (_logALotOfThings)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: HullLostManager.cs] Hull Lost Manager detected {amount} of hull lost on turn {combat.turn}.");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: HullLostManager.cs] Hull Lost Manager detected {amount} of hull lost on turn {combat.turn}.");
         }
     }
 

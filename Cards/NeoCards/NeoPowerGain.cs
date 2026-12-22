@@ -13,6 +13,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
 {
     public static Spr TempPlaceHolderArt;
     public static Spr PowerGainBv2;
+    public static Spr AlphaPowerGainBCardArt;
     
     private static string _cardName = "PowerGain";
     // Make sure to update rarirty
@@ -36,13 +37,11 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
     private Spr? _artNone = StableSpr.cards_PowerPlay;
     private Spr? _artA =  StableSpr.cards_PowerPlay;
     private Spr? _artB =  PowerGainBv2;
-    private Spr _artAlphaNone = TempPlaceHolderArt;
-    private Spr _artAlphaA = TempPlaceHolderArt;
-    private Spr _artAlphaB = TempPlaceHolderArt;
+    public static Spr _artAlphaNone;
+    public static Spr _artAlphaA;
+    public static Spr? _artAlphaB => AlphaPowerGainBCardArt;
     
-    private static bool _isplaytester = ArtManager.IsPlayTester;
-    private static bool _logALotOfThings = ArtManager.LogALotOfThings;
-    private int _artmode = ArtManager.ArtNumber;
+    private ProfileSettings._artEnum _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
     private string _artTintDefault = ArtManager.ModeDefaultArtTint;
     private bool _rikasTraitOverride = ArtManager.RikasTraitOverride;
     
@@ -51,6 +50,9 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
             IModHelper helper)
     {
         PowerGainBv2 = ModEntry.RegisterSprite(package, "assets/Card/PowerGainBV2.png").Sprite;
+        
+        _artAlphaNone = ModEntry.RegisterSprite(package, "assets/Alpha/Card/PowerGain.png").Sprite;
+        //_artAlphaA = _artAlphaNone; ~ This will crash the game, so I changed all _artAlphaA to _artAlphaNone for this file
         
             helper.Content.Cards.RegisterCard(new CardConfiguration
         {
@@ -70,7 +72,9 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
     
     public override List<CardAction> GetActions(State s, Combat c)
     {
-        if (_artmode == 0 || _artmode == 1 || _artmode == 2)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait || _artmode == ProfileSettings._artEnum.AlphaText || _artmode == ProfileSettings._artEnum.AlphaArt)
         {
             return upgrade switch
             {
@@ -106,7 +110,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             return upgrade switch
             {
@@ -142,7 +146,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             return upgrade switch
             {
@@ -190,6 +194,76 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 _ => throw new ArgumentOutOfRangeException()
             };
         }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            return upgrade switch
+            {
+                Upgrade.None =>
+                [
+                    new AStatus
+                    {
+                        status = RikaFlightDrawAndKiteingManager.RikaKiteing.Status,
+                        statusAmount = 1,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = Status.energyLessNextTurn,
+                        statusAmount = 3,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = Status.drawLessNextTurn,
+                        statusAmount = 5,
+                        targetPlayer = true
+                    }
+                ],
+                Upgrade.A =>
+                [
+                    new AStatus
+                    {
+                        status = RikaFlightDrawAndKiteingManager.RikaKiteing.Status,
+                        statusAmount = 1,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = Status.energyLessNextTurn,
+                        statusAmount = 3,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = Status.drawLessNextTurn,
+                        statusAmount = 5,
+                        targetPlayer = true
+                    }
+                ],
+                Upgrade.B =>
+                [
+                    new AStatus
+                    {
+                        status = RikaFlightDrawAndKiteingManager.RikaKiteing.Status,
+                        statusAmount = 2,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = Status.energyLessNextTurn,
+                        statusAmount = 3,
+                        targetPlayer = true
+                    },
+                    new AStatus
+                    {
+                        status = Status.drawLessNextTurn,
+                        statusAmount = 5,
+                        targetPlayer = true
+                    }
+                ],
+                _ => throw new ArgumentOutOfRangeException()
+            };
+        }
         else
         {
             Console.WriteLine($"[RikaMod: Neo{_cardName}.cs] Please tell Havmir that this card is buggy when ArtMode = {_artmode}.");
@@ -201,7 +275,9 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
     
     public override void OnDraw(State s, Combat c)
     {
-        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0)
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
+        if (s.ship.Get(ModEntry.Instance.Rikamissing.Status) == 0 && _artmode != ProfileSettings._artEnum.BSide)
         {
             if (upgrade == Upgrade.None)
             {
@@ -267,13 +343,13 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
 
             }
         }
-        if (_isplaytester)
+        if (ModEntry.Instance._settings.ProfileBased.Current.playTesterJsonProperty)
         {
             Console.WriteLine($"[RikaMod] Nep{_cardName} drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)}");
         }
-        if (_logALotOfThings)
+        if (ModEntry.Instance._settings.ProfileBased.Current.logALotOfThingsJsonProperty)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: Nep{_cardName}.cs] {_cardName} drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: Nep{_cardName}.cs] {_cardName} drawn | Upgrade: {upgrade} | Rikamissing.Status = {s.ship.Get(ModEntry.Instance.Rikamissing.Status)} | Turn: {c.turn}");
         }
     }
     
@@ -281,13 +357,15 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
     
     public override CardData GetData(State state)
     {
+        _artmode = ModEntry.Instance._settings.ProfileBased.Current._artEnumSetting;
+        
         _descriptionNone =
             $"On draw, <c=downside>-{_cardcostNone} energy</c> but gain {_actionOneAmountNone} <c=status>overdrive</c>.";
         _descriptionA =
             $"On draw, gain {_actionOneAmountA} <c=status>overdrive</c>.";
         _descriptionB =
             $"On draw, <c=downside>-{_cardcostB} energy</c> but gain {_actionOneAmountB} <c=status>overdrive</c>.";
-        if (_artmode == 0)
+        if (_artmode == ProfileSettings._artEnum.NoIconsNoTrait)
         {
             if (upgrade == Upgrade.None)
             {
@@ -324,7 +402,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 1)
+        else if (_artmode == ProfileSettings._artEnum.AlphaText)
         {
             if (upgrade == Upgrade.None)
             {
@@ -344,7 +422,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                     cost = _cardcostA,
                     description = _descriptionA,
                     artTint = "ffffff",
-                    art = _artAlphaA,
+                    art = _artAlphaNone,
                     retain = true
                 };
             }
@@ -361,7 +439,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 2)
+        else if (_artmode == ProfileSettings._artEnum.AlphaArt)
         {
             if (upgrade == Upgrade.None)
             {
@@ -379,7 +457,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 {
                     cost = _cardcostA,
                     artTint = "ffffff",
-                    art = _artAlphaA,
+                    art = _artAlphaNone,
                     retain = true
                 };
             }
@@ -395,7 +473,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 3)
+        else if (_artmode == ProfileSettings._artEnum.Default)
         {
             if (upgrade == Upgrade.None)
             {
@@ -429,7 +507,7 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                 };
             }
         }
-        else if (_artmode == 4)
+        else if (_artmode == ProfileSettings._artEnum.AllActions)
         {
             if (upgrade == Upgrade.None)
             {
@@ -460,6 +538,39 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
                     art = _artB,
                     retain = true,
                     unplayable = true
+                };
+            }
+        }
+        else if (_artmode == ProfileSettings._artEnum.BSide)
+        {
+            if (upgrade == Upgrade.None)
+            {
+                return new CardData
+                {
+                    cost = 2,
+                    artTint = _artTintDefault,
+                    art = _artNone,
+                    retain = false
+                };
+            }
+            if (upgrade == Upgrade.A)
+            {
+                return new CardData
+                {
+                    cost = 2,
+                    artTint = _artTintDefault,
+                    art = _artA,
+                    retain = true
+                };
+            }
+            if (upgrade == Upgrade.B)
+            {
+                return new CardData
+                {
+                    cost = 3,
+                    artTint = _artTintDefault,
+                    art = _artB,
+                    retain = false
                 };
             }
         }
@@ -506,13 +617,13 @@ public class NeoPowerGain : Card, IRegisterable, IHasCustomCardTraits
 
     public IReadOnlySet<ICardTraitEntry> GetInnateTraits(State state)
     {
-        if (_artmode == 3 || _artmode == 4 || _rikasTraitOverride)
+        if (_artmode == ProfileSettings._artEnum.Default || _rikasTraitOverride)
         {
             if (upgrade == Upgrade.None && _haveRikasTraitNone || upgrade == Upgrade.A && _haveRikasTraitA || upgrade == Upgrade.B && _haveRikasTraitB)
             {
                 return new HashSet<ICardTraitEntry> { ModEntry.Instance.RikasTrait };
             }
         }
-        return default!;
+        return new HashSet<ICardTraitEntry>();
     }
 };

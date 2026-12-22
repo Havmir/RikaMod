@@ -18,6 +18,7 @@ public class RikaFlightDrawAndKiteingManager : IKokoroApi.IV2.IStatusLogicApi.IH
     
     internal static IStatusEntry RikaFlightDraw  = null! ;
     internal static IStatusEntry RikaKiteing  = null! ;
+    internal static IStatusEntry RikaFeint = null! ;
     
     public RikaFlightDrawAndKiteingManager()
     {
@@ -31,6 +32,22 @@ public class RikaFlightDrawAndKiteingManager : IKokoroApi.IV2.IStatusLogicApi.IH
     
     private static void HavmirsRikaFlightDrawCustomFunction(Ship ship, Combat combat)
     {
+        if (ship.Get(RikaFeint.Status) > 0)
+        {
+            combat.QueueImmediate(new AStatus
+            {
+                status = Status.tempShield,
+                statusAmount = 1,
+                targetPlayer = true
+            });
+            combat.QueueImmediate(new AStatus
+            {
+                status = RikaFeint.Status,
+                statusAmount = -1,
+                targetPlayer = true
+            });
+        }
+        
         if (ship.Get(RikaFlightDraw.Status) > 0)
         {
             combat.QueueImmediate(new ADrawCard
@@ -89,15 +106,23 @@ public class RikaFlightDrawAndKiteingManager : IKokoroApi.IV2.IStatusLogicApi.IH
     
     public bool HandleStatusTurnAutoStep(IKokoroApi.IV2.IStatusLogicApi.IHook.IHandleStatusTurnAutoStepArgs args)
     {
-        if (args.Status != RikaFlightDraw.Status && args.Status != RikaKiteing.Status)  
+        if (args.Status != RikaFlightDraw.Status && args.Status != RikaKiteing.Status && args.Status != RikaFeint.Status)  
             return false;
-        if (args.Timing != IKokoroApi.IV2.IStatusLogicApi.StatusTurnTriggerTiming.TurnStart)
+        if (args.Timing != IKokoroApi.IV2.IStatusLogicApi.StatusTurnTriggerTiming.TurnEnd)
             return false;
         if (args.Amount == 0)
             return false;
 
-        args.Amount = 0;
-        // args.Amount = Math.Max(args.Amount - 1, 0);
+        if (args.Status == RikaFlightDraw.Status || args.Status == RikaKiteing.Status)
+        {
+            args.Amount = 0;  
+        }
+
+        if (args.Status == RikaFeint.Status)
+        {
+            args.Amount = Math.Max(args.Amount - 1, 0);
+        }
+        
         return false;
     }
 } 

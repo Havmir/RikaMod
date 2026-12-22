@@ -74,7 +74,7 @@ public class RandomUsb : Artifact, IRegisterable
         }
         if (_logALotOfThings)
         {
-            ModEntry.Instance.Logger.LogInformation("[RikaMod: RandomUSB.cs] RandomUSB picked up");
+            ModEntry.Instance.Logger.LogDebug("[RikaMod: RandomUSB.cs] RandomUSB picked up");
         }
 
     }

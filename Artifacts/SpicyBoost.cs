@@ -51,7 +51,7 @@ public class SpicyBoost : Artifact, IRegisterable
         }
         if (_logALotOfThings)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: SpicyBoost.cs] SpicyBoost Proc | Hull lost amount: {amount} | Turn: {combat.turn}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: SpicyBoost.cs] SpicyBoost Proc | Hull lost amount: {amount} | Turn: {combat.turn}");
         }
 
     }

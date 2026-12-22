@@ -15,12 +15,14 @@ public class PowerGain : Card, IRegisterable
 
     public static Spr PowerGainB;
     public static Spr PowerGainBv2;
+
+    public static Spr BEGONEWARNING;
     
     public static void
         Register(IPluginPackage<IModManifest> package,
             IModHelper helper)
     {
-        PowerGainB = ModEntry.RegisterSprite(package, "assets/Alpha/Card/PowerGainB.png").Sprite;
+        PowerGainB = BEGONEWARNING;
         PowerGainBv2 = ModEntry.RegisterSprite(package, "assets/Card/PowerGainBV2.png").Sprite;
         
         helper.Content.Cards.RegisterCard(new CardConfiguration

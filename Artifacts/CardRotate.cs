@@ -18,7 +18,7 @@ public class CardRotate : Artifact, IRegisterable
             ArtifactType = MethodBase.GetCurrentMethod()!.DeclaringType!,
             Meta = new ArtifactMeta
             {
-                pools = [ArtifactPool.Common],
+                pools = [ArtifactPool.Boss],
                 owner = ModEntry.Instance.RikaDeck.Deck
             },
             Name = ModEntry.Instance.AnyLocalizations.Bind(["artifact", "CardRotate", "name"]).Localize,
@@ -55,7 +55,7 @@ public class CardRotate : Artifact, IRegisterable
         }
         if (_logALotOfThings)
         {
-            ModEntry.Instance.Logger.LogInformation($"[RikaMod: CardRotate.cs] Card Rotate Proc | Turn: {combat.turn}");
+            ModEntry.Instance.Logger.LogDebug($"[RikaMod: CardRotate.cs] Card Rotate Proc | Turn: {combat.turn}");
         }
     }
 }
